@@ -1,0 +1,10 @@
+services:
+  postgres:
+    image: postgres
+    container_name: lista-compra-db
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: admin 
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: lista_compra
