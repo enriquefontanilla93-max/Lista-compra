@@ -151,6 +151,7 @@ Cada producto pertenece a una lista mediante `lista_id`.
 ## Backup de la base de datos
 
 El archivo `lista_compra_backup.sql` contiene una copia de la base de datos utilizada durante el desarrollo.
+Hemos hecho una copia de el archivo anterior y la hemos llamado `lista_compra_backup_uft8.sql`ya que en algun momento se convirtio en uft16 y no era compatible para nuestro sistema, asi que, lo hemos convertido de nuevo en uft8.
 
 Si se necesita volver a crear la base de datos en otro ordenador, primero se debe iniciar PostgreSQL mediante Docker y posteriormente restaurar este archivo.
 

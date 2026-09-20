@@ -25,7 +25,7 @@ app.get('/', (req, res) => {
 });
 app.get('/listas/:id', (req, res) => {
     pool.query(
-        'SELECT*FROM listas WHERE id = $1',
+        'SELECT * FROM listas WHERE id = $1',
         [req.params.id] 
     )
         .then(result => {
@@ -39,7 +39,7 @@ app.get('/listas/:id', (req, res) => {
 
 app.get('/listas/:id/productos', (req, res) => {
     pool.query(
-        'SELECT*FROM productos WHERE lista_id = $1',
+        'SELECT * FROM productos WHERE lista_id = $1',
         [req.params.id] 
     )
         .then(result => {
@@ -61,27 +61,30 @@ app.post('/listas/:id/productos', (req, res) => {
         req.body.cantidad <= 0) {
         return res.status(400).send('El producto debe contener un nombre y una cantidad válidos');
     }
-    pool.query('SELECT*FROM listas WHERE id = $1',
+    pool.query('SELECT * FROM listas WHERE id = $1',
         [req.params.id]
     )
     .then(result => {
         if(result.rows.length === 0){
             return res.status(404).send('La lista no existe');
         }
+        pool.query(
+    'INSERT INTO productos (nombre, cantidad, lista_id) VALUES ($1, $2, $3)',
+    [req.body.nombre.trim(), req.body.cantidad, req.params.id] 
+)
+    .then(result => {
+        res.send('Producto añadido correctamente');
     })
+    .catch(error => {
+        console.error(error);
+        res.status(500).send('Error al insertar el producto');
+    });
+    })
+    .catch(error => {
+        console.error(error);
+        res.status(500).send('Error al consultar la base de datos');
+    });
 
-    
-    pool.query(
-        'INSERT INTO productos (nombre, cantidad, lista_id) VALUES ($1, $2, $3)',
-        [req.body.nombre.trim(), req.body.cantidad, req.params.id] 
-    )
-        .then(result => {
-            res.send('Producto añadido correctamente');
-        })
-        .catch(error => {
-            console.error(error);
-            res.status(500).send('Error al insertar el producto');
-        });
 });
 
 app.put('/productos/:id', (req, res) =>{
