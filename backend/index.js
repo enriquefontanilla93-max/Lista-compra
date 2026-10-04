@@ -29,6 +29,9 @@ app.get('/listas/:id', (req, res) => {
         [req.params.id] 
     )
         .then(result => {
+            if(result.rows.length === 0){
+            return res.status(404).send('La lista no existe');
+        }
             res.send(result.rows[0]);
         })
         .catch(error => {
@@ -39,11 +42,20 @@ app.get('/listas/:id', (req, res) => {
 
 app.get('/listas/:id/productos', (req, res) => {
     pool.query(
-        'SELECT * FROM productos WHERE lista_id = $1',
+        'SELECT * FROM listas WHERE id = $1',
         [req.params.id] 
     )
         .then(result => {
-            res.send(result.rows);
+            if (result.rows.length === 0) {
+        return res.status(404).send('La lista no existe');
+            }
+        pool.query(
+            'SELECT * FROM productos WHERE lista_id = $1' ,
+            [req.params.id]
+        )
+            .then(result => {
+                res.send(result.rows);
+            })
         })
         .catch(error => {
             console.error(error);
