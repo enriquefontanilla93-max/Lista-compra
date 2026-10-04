@@ -99,19 +99,40 @@ app.post('/listas/:id/productos', (req, res) => {
 
 });
 
-app.put('/productos/:id', (req, res) =>{
+app.put('/productos/:id', (req, res) => {
+    if (!req.body.nombre || !req.body.nombre.trim()) {
+    return res.status(400).send('El producto debe contener un nombre y no puede ser solo espacios');
+    }
+    if (!req.body.cantidad ||
+        !Number.isInteger(req.body.cantidad) ||
+        req.body.cantidad <= 0) {
+        return res.status(400).send('El producto debe contener un nombre y una cantidad válidos');
+    }
     pool.query(
-        'UPDATE productos SET nombre = $1, cantidad = $2 WHERE id = $3',
-        [req.body.nombre.trim(), req.body.cantidad, req.params.id]
+        'SELECT * FROM productos WHERE id = $1',
+        [req.params.id] 
     )
         .then(result => {
-            res.send('Producto actualizado correctamente');
+            if (result.rows.length === 0) {
+        return res.status(404).send('El producto no existe');
+            }
+                pool.query(
+            'UPDATE productos SET nombre = $1, cantidad = $2 WHERE id = $3',
+            [req.body.nombre.trim(), req.body.cantidad, req.params.id]
+        )
+            .then(result => {
+                res.send('Producto actualizado correctamente');
+            })
+            .catch(error =>{
+                console.error(error);
+                res.status(500).send('Error al actualizar el producto');
+            });
         })
         .catch(error =>{
             console.error(error);
-            res.status(500).send('Error al actualizar el producto');
+            res.status(500).send('Error al consultar el producto');
         });
-});
+    });
 
 app.delete('/productos/:id', (req, res) =>{
     pool.query('DELETE FROM productos WHERE id = $1',
