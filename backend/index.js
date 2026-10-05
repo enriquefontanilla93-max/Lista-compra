@@ -140,7 +140,7 @@ app.delete('/productos/:id', (req, res) =>{
     )
         .then(result => {
             if (result.rowCount === 0){
-                res.send('Producto no encontrado o no se pudo eliminar');
+                res.status(404).send('Producto no encontrado');
             }else {
                 res.send('Producto eliminado');
             }
