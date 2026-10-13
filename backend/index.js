@@ -12,6 +12,26 @@ const pool = new Pool ({
     password: process.env.DB_PASSWORD,
     port: process.env.DB_PORT
 });
+
+function validarId(req, res, next) {
+    if (!Number.isInteger(Number(req.params.id))){
+        return res.status(400).send('El id no es válido');
+    }
+    if (!req.body.cantidad ||
+        !Number.isInteger(req.body.cantidad) ||
+        req.body.cantidad <= 0) {
+        return res.status(400).send('El producto debe contener un nombre y una cantidad válidos');
+    }
+    next();
+}
+
+function validarProducto(req, res, next){
+    if (!req.body.nombre || !req.body.nombre.trim()) {
+    return res.status(400).send('El producto debe contener un nombre y no puede ser solo espacios');
+    }
+    next();
+}
+
 pool.query('SELECT NOW()')
     .then(result => {
         console.log(result.rows);
@@ -23,7 +43,8 @@ pool.query('SELECT NOW()')
 app.get('/', (req, res) => {
     res.send('Hola desde mi servidor');
 });
-app.get('/listas/:id', (req, res) => {
+app.get('/listas/:id', validarId, (req, res) => {
+    
     pool.query(
         'SELECT * FROM listas WHERE id = $1',
         [req.params.id] 
@@ -40,7 +61,7 @@ app.get('/listas/:id', (req, res) => {
         });
 });
 
-app.get('/listas/:id/productos', (req, res) => {
+app.get('/listas/:id/productos', validarId, (req, res) => {
     pool.query(
         'SELECT * FROM listas WHERE id = $1',
         [req.params.id] 
@@ -63,16 +84,8 @@ app.get('/listas/:id/productos', (req, res) => {
         });
 });
 
-app.post('/listas/:id/productos', (req, res) => {
+app.post('/listas/:id/productos', validarId, validarProducto, (req, res) => {
 
-    if (!req.body.nombre || !req.body.nombre.trim()) {
-    return res.status(400).send('El producto debe contener un nombre y no puede ser solo espacios');
-    }
-    if (!req.body.cantidad ||
-        !Number.isInteger(req.body.cantidad) ||
-        req.body.cantidad <= 0) {
-        return res.status(400).send('El producto debe contener un nombre y una cantidad válidos');
-    }
     pool.query('SELECT * FROM listas WHERE id = $1',
         [req.params.id]
     )
@@ -99,42 +112,29 @@ app.post('/listas/:id/productos', (req, res) => {
 
 });
 
-app.put('/productos/:id', (req, res) => {
-    if (!req.body.nombre || !req.body.nombre.trim()) {
-    return res.status(400).send('El producto debe contener un nombre y no puede ser solo espacios');
-    }
-    if (!req.body.cantidad ||
-        !Number.isInteger(req.body.cantidad) ||
-        req.body.cantidad <= 0) {
-        return res.status(400).send('El producto debe contener un nombre y una cantidad válidos');
-    }
+app.put('/productos/:id', validarId, validarProducto, (req, res) => {
+
+    
     pool.query(
-        'SELECT * FROM productos WHERE id = $1',
-        [req.params.id] 
-    )
-        .then(result => {
-            if (result.rows.length === 0) {
-        return res.status(404).send('El producto no existe');
-            }
-                pool.query(
             'UPDATE productos SET nombre = $1, cantidad = $2 WHERE id = $3',
             [req.body.nombre.trim(), req.body.cantidad, req.params.id]
         )
             .then(result => {
+                if(result.rowCount === 0){
+                   return res.status(404).send('El producto no existe');
+                }
                 res.send('Producto actualizado correctamente');
             })
             .catch(error =>{
                 console.error(error);
                 res.status(500).send('Error al actualizar el producto');
             });
-        })
-        .catch(error =>{
-            console.error(error);
-            res.status(500).send('Error al consultar el producto');
-        });
-    });
+});
+        
+    
 
-app.delete('/productos/:id', (req, res) =>{
+app.delete('/productos/:id', validarId, (req, res) =>{
+    
     pool.query('DELETE FROM productos WHERE id = $1',
         [req.params.id] 
     )
