@@ -34,7 +34,9 @@ router.get('/:id', validarId, (req, res) => {
 router.get('/:id/productos', validarId, comprobarListaExiste, (req, res) => {
 
     const comprado = req.query.comprado;
+    const orden = req.query.orden;
     let filtroComprado = '';
+    let ordenSQL = 'ORDER BY p.comprado ASC, p.nombre ASC';
 
     if (comprado === undefined) {
         // Devolver todos los productos
