@@ -1,5 +1,26 @@
+const { pool } = require('../db');
+
+function comprobarListaExiste(req, res, next){
+     pool.query(
+        'SELECT * FROM listas WHERE id = $1',
+        [req.params.id] 
+    )
+        .then(result => {
+            if(result.rows.length === 0){
+            return res.status(404).send('La lista no existe');
+        }
+            next();
+        })
+        .catch(error => {
+            console.error(error);
+            res.status(500).send('Error al consultar la base de datos');
+        });
+}
+
 function validarId(req, res, next) {
-    if (!Number.isInteger(Number(req.params.id))){
+    if (!Number.isInteger(Number(req.params.id)) ||
+        Number(req.params.id) <=0
+    ){
         return res.status(400).send('El id no es válido');
     }
     next();
@@ -16,4 +37,8 @@ function validarProducto(req, res, next){
     }
     next();
 }
-module.exports = { validarId, validarProducto};
+module.exports = {
+    validarId,
+    validarProducto,
+    comprobarListaExiste
+};
