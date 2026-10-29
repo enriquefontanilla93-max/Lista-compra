@@ -1,0 +1,36 @@
+.nombre-lista {
+    cursor: pointer;
+    background-color: #f0f4f8;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 5px;
+    transition: background-color 0.2s ease;
+}
+
+.productos-lista {
+    padding-left: 20px;
+}
+
+.producto-item {
+    background-color: #ffffff;
+    padding: 10px;
+    margin: 5px 0;
+    border-bottom: 1px solid #e0e0e0;
+}
+
+.nombre-lista:hover {
+    background-color: #dbeafe;
+}
+.nombre-lista span {
+    margin-left: 10px;
+    font-size: 12px;
+}
+
+.comprado {
+    text-decoration: line-through;
+    color: #888888;
+}
+
+.producto-item button {
+    margin-left: 8px;
+}

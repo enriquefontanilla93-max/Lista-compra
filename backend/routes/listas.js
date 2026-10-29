@@ -1,10 +1,15 @@
 const express = require('express');
 const router = express.Router();
 const {pool} = require('../db');
-const {validarId, validarProducto, comprobarListaExiste} = require('../middleware/validaciones');
+const {validarId, validarProducto, comprobarListaExiste, validarConfirmacion} = require('../middleware/validaciones');
 
 router.get('/', (req, res) => {
-    pool.query('SELECT * FROM listas')
+    pool.query(`SELECT l.id, l.nombre, COUNT(p.id) AS total_productos
+                FROM listas AS l
+                LEFT JOIN productos AS p
+                    ON l.id = p.lista_id
+                GROUP BY l.id, l.nombre
+                ORDER BY total_productos DESC, l.id ASC;`)
     .then(result => {
         res.send(result.rows);
     })
@@ -16,7 +21,12 @@ router.get('/', (req, res) => {
 router.get('/:id', validarId, (req, res) => {
     
     pool.query(
-        'SELECT * FROM listas WHERE id = $1',
+        `SELECT l.id, l.nombre, COUNT(p.id) AS total_productos
+        FROM listas AS l
+        LEFT JOIN productos AS p
+            ON l.id = p.lista_id
+        WHERE l.id = $1
+        GROUP BY l.id, l.nombre;`,
         [req.params.id] 
     )
         .then(result => {
@@ -37,6 +47,16 @@ router.get('/:id/productos', validarId, comprobarListaExiste, (req, res) => {
     const orden = req.query.orden;
     let filtroComprado = '';
     let ordenSQL = 'ORDER BY p.comprado ASC, p.nombre ASC';
+
+    if (orden === undefined) {
+
+    } else if (orden === "nombre") {
+        ordenSQL = 'ORDER BY p.nombre ASC';
+    } else if (orden === "cantidad") {
+        ordenSQL = 'ORDER BY p.cantidad ASC';
+    } else {
+    return res.status(400).send('El parámetro orden no es válido');
+    }
 
     if (comprado === undefined) {
         // Devolver todos los productos
@@ -59,7 +79,7 @@ router.get('/:id/productos', validarId, comprobarListaExiste, (req, res) => {
                         ON p.lista_id = l.id
                     WHERE p.lista_id = $1
                     ${filtroComprado}
-                    ORDER BY p.comprado ASC, p.nombre ASC;` ,
+                    ${ordenSQL};` ,
             [req.params.id]
         )
             .then(result => {
@@ -88,5 +108,73 @@ router.post('/:id/productos', validarId, validarProducto, comprobarListaExiste, 
         res.status(500).send('Error al procesar la solicitud');
     });
 
+});
+
+router.post('/', (req, res) => {
+    const nombre = req.body.nombre;
+
+    if (!nombre || !nombre.trim()) {
+    return res.status(400).send('El producto debe contener un nombre y no puede ser solo espacios');
+    }
+    pool.query(
+        'INSERT INTO listas (nombre) VALUES ($1) RETURNING *',
+        [nombre.trim()]
+    )
+    .then(result => {
+        res.status(201).send(result.rows[0]);
+    })
+    .catch(error => {
+        console.error(error);
+        res.status(500).send('Error al procesar la solicitud');
+    });
+});
+
+router.delete('/:id', validarId, comprobarListaExiste, validarConfirmacion, (req, res) => {  
+    pool.connect()
+        .then(client => {
+            return client.query('BEGIN')
+                .then(() => {
+                    return client.query(
+                        'DELETE FROM productos WHERE lista_id = $1',
+                        [req.params.id]
+                    );
+                })
+                .then(() => {
+                    return client.query(
+                        'DELETE FROM listas WHERE id = $1',
+                        [req.params.id]
+                    );
+                })
+                .then(() => {
+                    return client.query('COMMIT');
+                })
+                .then(() => {
+                    res.status(204).send();
+                })
+                .catch(error => {
+                    return client.query('ROLLBACK')
+                        .then(() => {
+                            console.error(error);
+                            res.status(500).send(
+                                'Error al eliminar la lista'
+                            );
+                        })
+                        .catch(rollbackError => {
+                            console.error(rollbackError);
+                            res.status(500).send(
+                                'Error al deshacer la operación'
+                            );
+                        });
+                })
+                .finally(() => {
+                    client.release();
+                });
+        })
+        .catch(error => {
+            console.error(error);
+            res.status(500).send(
+                'Error al obtener una conexión con la base de datos'
+            );
+        });
 });
 module.exports = router;

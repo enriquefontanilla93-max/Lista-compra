@@ -37,8 +37,16 @@ function validarProducto(req, res, next){
     }
     next();
 }
+
+function validarConfirmacion(req, res, next) {
+     if (req.body?.confirmado !== true) {
+        return res.status(400).send('Debes confirmar el borrado');
+    }
+    next();   
+}
 module.exports = {
     validarId,
     validarProducto,
-    comprobarListaExiste
+    comprobarListaExiste,
+    validarConfirmacion
 };
